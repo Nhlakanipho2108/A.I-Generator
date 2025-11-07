@@ -1,0 +1,712 @@
+<!doctype doctype>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NGO Campaign Assistant</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    html {
+      height: 100%;
+    }
+    .campaign-card {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .campaign-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(142, 218, 36, 0.854);
+    }
+    .template-preview {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .loading-spinner {
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top: 3px solid white;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body>
+  <div id="app" class="min-h-full flex flex-col"><!-- Header -->
+   <header class="px-6 py-5 border-b">
+    <h1 id="app-title" class="text-3xl font-bold mb-1">NGO Campaign Assistant</h1>
+    <p id="tagline" class="text-base">Create impactful awareness campaigns</p>
+   </header><!-- Main Content -->
+   <main class="flex-1 overflow-auto">
+    <div class="max-w-6xl mx-auto px-6 py-8"><!-- Campaign Generator Form -->
+     <div id="generator-section" class="mb-8 p-6 rounded-lg border">
+      <h2 class="text-2xl font-bold mb-6">Generate New Campaign</h2>
+      <form id="campaign-form" class="space-y-4">
+       <div><label for="campaign-name" class="block text-sm font-medium mb-2">Campaign Name</label> <input type="text" id="campaign-name" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2">
+       </div>
+       <div><label for="cause" class="block text-sm font-medium mb-2">Cause / Issue</label> <input type="text" id="cause" required placeholder="e.g., Clean Water Access, Education for Girls" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2">
+       </div>
+       <div><label for="target-audience" class="block text-sm font-medium mb-2">Target Audience</label> <input type="text" id="target-audience" required placeholder="e.g., Young professionals, Parents, Students" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2">
+       </div><button type="submit" id="generate-btn" class="w-full py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"> <span id="btn-text">Generate Campaign</span>
+        <div id="btn-spinner" class="loading-spinner hidden"></div></button>
+      </form>
+     </div><!-- Generated Campaign Display -->
+     <div id="campaign-display" class="hidden mb-8 p-6 rounded-lg border">
+      <div class="flex justify-between items-start mb-6">
+       <h2 class="text-2xl font-bold">Generated Campaign</h2><button id="save-campaign-btn" class="px-6 py-2 rounded-lg font-semibold transition-colors flex items-center gap-2"> <span id="save-btn-text">Save Campaign</span>
+        <div id="save-spinner" class="loading-spinner hidden"></div></button>
+      </div>
+      <div class="space-y-6">
+       <div>
+        <h3 class="font-semibold text-lg mb-2">Campaign Storyline</h3>
+        <p id="storyline-text" class="leading-relaxed"></p>
+       </div>
+       <div>
+        <h3 class="font-semibold text-lg mb-2">Key Message</h3>
+        <p id="key-message-text" class="leading-relaxed"></p>
+       </div>
+       <div>
+        <h3 class="font-semibold text-lg mb-2">Call to Action</h3>
+        <p id="cta-text" class="font-medium"></p>
+       </div>
+      </div><!-- Template Previews -->
+      <div class="mt-8">
+       <h3 class="font-semibold text-lg mb-4">Campaign Templates</h3>
+       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="border rounded-lg p-4">
+         <div class="template-preview mb-3">
+          <div class="text-center">
+           <div class="text-4xl mb-2">
+            📄
+           </div>
+           <div class="text-sm font-semibold">
+            Flyer Design
+           </div>
+          </div>
+         </div>
+         <p class="text-sm mb-3">Print-ready flyer with your campaign message</p><button class="w-full py-2 rounded-lg text-sm font-medium transition-colors" onclick="showTemplateInfo('flyer')">View Layout</button>
+        </div>
+        <div class="border rounded-lg p-4">
+         <div class="template-preview mb-3">
+          <div class="text-center">
+           <div class="text-4xl mb-2">
+            📱
+           </div>
+           <div class="text-sm font-semibold">
+            Social Post
+           </div>
+          </div>
+         </div>
+         <p class="text-sm mb-3">Square format for Instagram &amp; Facebook</p><button class="w-full py-2 rounded-lg text-sm font-medium transition-colors" onclick="showTemplateInfo('social')">View Layout</button>
+        </div>
+        <div class="border rounded-lg p-4">
+         <div class="template-preview mb-3">
+          <div class="text-center">
+           <div class="text-4xl mb-2">
+            🖼️
+           </div>
+           <div class="text-sm font-semibold">
+            Web Banner
+           </div>
+          </div>
+         </div>
+         <p class="text-sm mb-3">Wide banner for websites &amp; emails</p><button class="w-full py-2 rounded-lg text-sm font-medium transition-colors" onclick="showTemplateInfo('banner')">View Layout</button>
+        </div>
+       </div>
+      </div>
+     </div><!-- Template Info Modal -->
+     <div id="template-modal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="z-index: 1000;">
+      <div class="absolute inset-0" style="background: rgba(0,0,0,0.5);" onclick="closeTemplateModal()"></div>
+      <div class="relative max-w-2xl w-full rounded-lg p-6" style="max-height: 90%; overflow-y: auto;"><button onclick="closeTemplateModal()" class="absolute top-4 right-4 text-2xl font-bold">×</button>
+       <h3 class="text-xl font-bold mb-4" id="modal-title"></h3>
+       <div id="modal-content"></div>
+      </div>
+     </div><!-- Saved Campaigns -->
+     <div id="saved-campaigns-section">
+      <h2 class="text-2xl font-bold mb-4">Saved Campaigns</h2>
+      <div id="campaigns-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"><!-- Campaigns will be rendered here -->
+      </div>
+      <div id="empty-state" class="text-center py-12">
+       <div class="text-6xl mb-4">
+        📢
+       </div>
+       <p class="text-lg mb-2">No campaigns yet</p>
+       <p class="text-sm">Generate your first campaign above to get started</p>
+      </div>
+     </div>
+    </div>
+   </main>
+  </div>
+  <script>
+    const defaultConfig = {
+      app_title: "NGO Campaign Assistant",
+      tagline: "Create impactful awareness campaigns",
+      background_color: "#f8fafc",
+      surface_color: "#ffffff",
+      text_color: "#1e293b",
+      primary_action_color: "#3b82f6",
+      secondary_action_color: "#64748b",
+      font_family: "Inter",
+      font_size: 16
+    };
+
+    let currentCampaign = null;
+    let savedCampaigns = [];
+
+    // AI Campaign Generator
+    function generateCampaign(name, cause, audience) {
+      const storylines = [
+        `Meet Sarah, a ${audience.toLowerCase()} who discovered the power of ${cause.toLowerCase()}. Her journey from awareness to action inspired hundreds in her community. This campaign tells stories like Sarah's - real people making real change. Through compelling visuals and authentic testimonials, we'll show how ${cause.toLowerCase()} transforms lives and communities.`,
+        `Every day, millions face challenges related to ${cause.toLowerCase()}. But change is possible. This campaign highlights the urgent need while celebrating solutions that work. We'll showcase success stories, share expert insights, and mobilize ${audience.toLowerCase()} to become champions for ${cause.toLowerCase()}. Together, we can create lasting impact.`,
+        `Imagine a world where ${cause.toLowerCase()} is accessible to everyone. This campaign brings that vision to life through powerful storytelling and data-driven insights. We'll engage ${audience.toLowerCase()} with interactive content, personal narratives, and clear pathways to action. From awareness to advocacy, we're building a movement.`
+      ];
+
+      const keyMessages = [
+        `${cause} is not just an issue - it's an opportunity for ${audience.toLowerCase()} to create meaningful change in their communities.`,
+        `Together, we can ensure ${cause.toLowerCase()} reaches those who need it most. Your voice and action matter.`,
+        `Join thousands of ${audience.toLowerCase()} who are already making a difference in ${cause.toLowerCase()}. Be part of the solution.`
+      ];
+
+      const ctas = [
+        `Take Action: Share this campaign, donate, or volunteer today to support ${cause.toLowerCase()}.`,
+        `Get Involved: Sign our petition, spread awareness, and help us reach our goal for ${cause.toLowerCase()}.`,
+        `Make an Impact: Join our community of changemakers working towards ${cause.toLowerCase()} for all.`
+      ];
+
+      const randomStoryline = storylines[Math.floor(Math.random() * storylines.length)];
+      const randomMessage = keyMessages[Math.floor(Math.random() * keyMessages.length)];
+      const randomCta = ctas[Math.floor(Math.random() * ctas.length)];
+
+      return {
+        id: Date.now().toString(),
+        campaign_name: name,
+        cause: cause,
+        target_audience: audience,
+        storyline: randomStoryline,
+        key_message: randomMessage,
+        call_to_action: randomCta,
+        created_at: new Date().toISOString()
+      };
+    }
+
+    // Template Information
+    function showTemplateInfo(type) {
+      const modal = document.getElementById('template-modal');
+      const title = document.getElementById('modal-title');
+      const content = document.getElementById('modal-content');
+
+      const templates = {
+        flyer: {
+          title: 'Flyer Design Layout',
+          content: `
+            <div class="space-y-4">
+              <p class="font-semibold">Recommended Dimensions: 8.5" x 11" (Letter Size)</p>
+              <div class="border rounded p-4">
+                <h4 class="font-semibold mb-2">Layout Structure:</h4>
+                <ul class="list-disc list-inside space-y-2 text-sm">
+                  <li><strong>Header:</strong> Campaign name in large, bold text</li>
+                  <li><strong>Hero Image:</strong> Compelling visual related to your cause</li>
+                  <li><strong>Key Message:</strong> 2-3 sentences highlighting the issue</li>
+                  <li><strong>Statistics:</strong> 2-3 impactful data points</li>
+                  <li><strong>Call to Action:</strong> Clear next steps with contact info</li>
+                  <li><strong>Footer:</strong> NGO logo and social media handles</li>
+                </ul>
+              </div>
+              <div class="border rounded p-4">
+                <h4 class="font-semibold mb-2">Design Tips:</h4>
+                <ul class="list-disc list-inside space-y-1 text-sm">
+                  <li>Use high-contrast colors for readability</li>
+                  <li>Include plenty of white space</li>
+                  <li>Use 2-3 font sizes maximum</li>
+                  <li>Add QR code for easy digital access</li>
+                </ul>
+              </div>
+            </div>
+          `
+        },
+        social: {
+          title: 'Social Media Post Layout',
+          content: `
+            <div class="space-y-4">
+              <p class="font-semibold">Recommended Dimensions: 1080 x 1080 px (Square)</p>
+              <div class="border rounded p-4">
+                <h4 class="font-semibold mb-2">Layout Structure:</h4>
+                <ul class="list-disc list-inside space-y-2 text-sm">
+                  <li><strong>Background:</strong> Eye-catching image or gradient</li>
+                  <li><strong>Main Text:</strong> Short, punchy headline (5-7 words)</li>
+                  <li><strong>Supporting Text:</strong> Brief explanation or statistic</li>
+                  <li><strong>Hashtags:</strong> 3-5 relevant campaign hashtags</li>
+                  <li><strong>Logo:</strong> Small NGO logo in corner</li>
+                  <li><strong>CTA:</strong> "Learn More" or "Take Action" with arrow</li>
+                </ul>
+              </div>
+              <div class="border rounded p-4">
+                <h4 class="font-semibold mb-2">Platform Optimization:</h4>
+                <ul class="list-disc list-inside space-y-1 text-sm">
+                  <li>Instagram: Focus on visual storytelling</li>
+                  <li>Facebook: Include longer caption with link</li>
+                  <li>Twitter: Create thread-friendly version</li>
+                  <li>LinkedIn: Professional tone, data-focused</li>
+                </ul>
+              </div>
+            </div>
+          `
+        },
+        banner: {
+          title: 'Web Banner Layout',
+          content: `
+            <div class="space-y-4">
+              <p class="font-semibold">Recommended Dimensions: 1200 x 400 px (Wide)</p>
+              <div class="border rounded p-4">
+                <h4 class="font-semibold mb-2">Layout Structure:</h4>
+                <ul class="list-disc list-inside space-y-2 text-sm">
+                  <li><strong>Left Section:</strong> Campaign headline and subheadline</li>
+                  <li><strong>Center:</strong> Supporting image or illustration</li>
+                  <li><strong>Right Section:</strong> Call-to-action button</li>
+                  <li><strong>Background:</strong> Subtle gradient or pattern</li>
+                  <li><strong>Logo:</strong> NGO branding in top-left corner</li>
+                </ul>
+              </div>
+              <div class="border rounded p-4">
+                <h4 class="font-semibold mb-2">Usage Scenarios:</h4>
+                <ul class="list-disc list-inside space-y-1 text-sm">
+                  <li>Website header for campaign landing page</li>
+                  <li>Email newsletter header</li>
+                  <li>Blog post featured image</li>
+                  <li>Event page banner</li>
+                  <li>Digital presentation slide</li>
+                </ul>
+              </div>
+            </div>
+          `
+        }
+      };
+
+      const template = templates[type];
+      title.textContent = template.title;
+      content.innerHTML = template.content;
+      modal.classList.remove('hidden');
+    }
+
+    function closeTemplateModal() {
+      document.getElementById('template-modal').classList.add('hidden');
+    }
+
+    // Form Submission
+    document.getElementById('campaign-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('campaign-name').value;
+      const cause = document.getElementById('cause').value;
+      const audience = document.getElementById('target-audience').value;
+
+      const btn = document.getElementById('generate-btn');
+      const btnText = document.getElementById('btn-text');
+      const btnSpinner = document.getElementById('btn-spinner');
+      
+      btn.disabled = true;
+      btnText.textContent = 'Generating...';
+      btnSpinner.classList.remove('hidden');
+
+      // Simulate AI processing
+      setTimeout(() => {
+        currentCampaign = generateCampaign(name, cause, audience);
+        displayCampaign(currentCampaign);
+        
+        btn.disabled = false;
+        btnText.textContent = 'Generate Campaign';
+        btnSpinner.classList.add('hidden');
+        
+        document.getElementById('campaign-display').classList.remove('hidden');
+        document.getElementById('campaign-display').scrollIntoView({ behavior: 'smooth' });
+      }, 1500);
+    });
+
+    function displayCampaign(campaign) {
+      document.getElementById('storyline-text').textContent = campaign.storyline;
+      document.getElementById('key-message-text').textContent = campaign.key_message;
+      document.getElementById('cta-text').textContent = campaign.call_to_action;
+    }
+
+    // Save Campaign
+    document.getElementById('save-campaign-btn').addEventListener('click', async () => {
+      if (!currentCampaign) return;
+
+      if (savedCampaigns.length >= 999) {
+        const modal = document.getElementById('template-modal');
+        const title = document.getElementById('modal-title');
+        const content = document.getElementById('modal-content');
+        title.textContent = 'Storage Limit Reached';
+        content.innerHTML = '<p>You have reached the maximum limit of 999 saved campaigns. Please delete some campaigns before creating new ones.</p>';
+        modal.classList.remove('hidden');
+        return;
+      }
+
+      const saveBtn = document.getElementById('save-campaign-btn');
+      const saveBtnText = document.getElementById('save-btn-text');
+      const saveSpinner = document.getElementById('save-spinner');
+      
+      saveBtn.disabled = true;
+      saveBtnText.textContent = 'Saving...';
+      saveSpinner.classList.remove('hidden');
+
+      const result = await window.dataSdk.create({
+        id: currentCampaign.id,
+        campaign_name: currentCampaign.campaign_name,
+        cause: currentCampaign.cause,
+        target_audience: currentCampaign.target_audience,
+        storyline: currentCampaign.storyline,
+        key_message: currentCampaign.key_message,
+        call_to_action: currentCampaign.call_to_action,
+        created_at: currentCampaign.created_at
+      });
+
+      saveBtn.disabled = false;
+      saveBtnText.textContent = 'Save Campaign';
+      saveSpinner.classList.add('hidden');
+
+      if (result.isOk) {
+        currentCampaign = null;
+        document.getElementById('campaign-form').reset();
+        document.getElementById('campaign-display').classList.add('hidden');
+        document.getElementById('generator-section').scrollIntoView({ behavior: 'smooth' });
+      } else {
+        const modal = document.getElementById('template-modal');
+        const title = document.getElementById('modal-title');
+        const content = document.getElementById('modal-content');
+        title.textContent = 'Error Saving Campaign';
+        content.innerHTML = '<p>There was an error saving your campaign. Please try again.</p>';
+        modal.classList.remove('hidden');
+      }
+    });
+
+    // Delete Campaign
+    async function deleteCampaign(campaign) {
+      const card = document.querySelector(`[data-campaign-id="${campaign.id}"]`);
+      const deleteBtn = card.querySelector('.delete-btn');
+      const deleteBtnText = deleteBtn.querySelector('.delete-text');
+      const deleteSpinner = deleteBtn.querySelector('.delete-spinner');
+      
+      deleteBtn.disabled = true;
+      deleteBtnText.textContent = 'Deleting...';
+      deleteSpinner.classList.remove('hidden');
+
+      const result = await window.dataSdk.delete(campaign);
+
+      deleteBtn.disabled = false;
+      deleteBtnText.textContent = 'Delete';
+      deleteSpinner.classList.add('hidden');
+
+      if (!result.isOk) {
+        const modal = document.getElementById('template-modal');
+        const title = document.getElementById('modal-title');
+        const content = document.getElementById('modal-content');
+        title.textContent = 'Error Deleting Campaign';
+        content.innerHTML = '<p>There was an error deleting the campaign. Please try again.</p>';
+        modal.classList.remove('hidden');
+      }
+    }
+
+    // Render Campaigns List
+    function renderCampaigns(campaigns) {
+      const list = document.getElementById('campaigns-list');
+      const emptyState = document.getElementById('empty-state');
+
+      if (campaigns.length === 0) {
+        list.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      
+      const existingCards = new Map(
+        [...list.children].map(el => [el.dataset.campaignId, el])
+      );
+
+      campaigns.forEach(campaign => {
+        if (existingCards.has(campaign.id)) {
+          const card = existingCards.get(campaign.id);
+          card.querySelector('.campaign-name').textContent = campaign.campaign_name;
+          card.querySelector('.campaign-cause').textContent = campaign.cause;
+          card.querySelector('.campaign-audience').textContent = campaign.target_audience;
+          existingCards.delete(campaign.id);
+        } else {
+          const card = createCampaignCard(campaign);
+          list.appendChild(card);
+        }
+      });
+
+      existingCards.forEach(el => el.remove());
+    }
+
+    function createCampaignCard(campaign) {
+      const card = document.createElement('div');
+      card.className = 'campaign-card border rounded-lg p-5';
+      card.dataset.campaignId = campaign.id;
+      
+      const date = new Date(campaign.created_at);
+      const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+      card.innerHTML = `
+        <div class="flex justify-between items-start mb-3">
+          <h3 class="campaign-name font-bold text-lg">${campaign.campaign_name}</h3>
+          <span class="text-xs px-2 py-1 rounded">${formattedDate}</span>
+        </div>
+        <div class="space-y-2 mb-4">
+          <p class="text-sm"><strong>Cause:</strong> <span class="campaign-cause">${campaign.cause}</span></p>
+          <p class="text-sm"><strong>Audience:</strong> <span class="campaign-audience">${campaign.target_audience}</span></p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="viewCampaign('${campaign.id}')" class="flex-1 py-2 rounded-lg text-sm font-medium transition-colors">View Details</button>
+          <button onclick="deleteCampaign(savedCampaigns.find(c => c.id === '${campaign.id}'))" class="delete-btn px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+            <span class="delete-text">Delete</span>
+            <div class="delete-spinner loading-spinner hidden"></div>
+          </button>
+        </div>
+      `;
+      
+      return card;
+    }
+
+    function viewCampaign(id) {
+      const campaign = savedCampaigns.find(c => c.id === id);
+      if (!campaign) return;
+
+      const modal = document.getElementById('template-modal');
+      const title = document.getElementById('modal-title');
+      const content = document.getElementById('modal-content');
+
+      title.textContent = campaign.campaign_name;
+      content.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <p class="text-sm font-semibold mb-1">Cause</p>
+            <p class="text-sm">${campaign.cause}</p>
+          </div>
+          <div>
+            <p class="text-sm font-semibold mb-1">Target Audience</p>
+            <p class="text-sm">${campaign.target_audience}</p>
+          </div>
+          <div>
+            <p class="text-sm font-semibold mb-1">Campaign Storyline</p>
+            <p class="text-sm leading-relaxed">${campaign.storyline}</p>
+          </div>
+          <div>
+            <p class="text-sm font-semibold mb-1">Key Message</p>
+            <p class="text-sm leading-relaxed">${campaign.key_message}</p>
+          </div>
+          <div>
+            <p class="text-sm font-semibold mb-1">Call to Action</p>
+            <p class="text-sm font-medium">${campaign.call_to_action}</p>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    // Data SDK Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        savedCampaigns = data;
+        renderCampaigns(data);
+      }
+    };
+
+    // Element SDK Implementation
+    async function onConfigChange(config) {
+      const appTitle = document.getElementById('app-title');
+      const tagline = document.getElementById('tagline');
+      const body = document.body;
+      const header = document.querySelector('header');
+      const generatorSection = document.getElementById('generator-section');
+      const campaignDisplay = document.getElementById('campaign-display');
+      const modal = document.querySelector('#template-modal > div:last-child');
+      
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      const baseSize = config.font_size || defaultConfig.font_size;
+      
+      appTitle.textContent = config.app_title || defaultConfig.app_title;
+      tagline.textContent = config.tagline || defaultConfig.tagline;
+      
+      body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+      body.style.color = config.text_color || defaultConfig.text_color;
+      body.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      body.style.fontSize = `${baseSize}px`;
+      
+      header.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+      header.style.borderBottomColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      appTitle.style.fontSize = `${baseSize * 1.875}px`;
+      appTitle.style.color = config.text_color || defaultConfig.text_color;
+      
+      tagline.style.fontSize = `${baseSize}px`;
+      tagline.style.color = config.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      generatorSection.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+      generatorSection.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      campaignDisplay.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+      campaignDisplay.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      modal.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+      
+      const headings = document.querySelectorAll('h2, h3');
+      headings.forEach(h => {
+        if (h.tagName === 'H2') {
+          h.style.fontSize = `${baseSize * 1.5}px`;
+        } else {
+          h.style.fontSize = `${baseSize * 1.125}px`;
+        }
+        h.style.color = config.text_color || defaultConfig.text_color;
+      });
+      
+      const labels = document.querySelectorAll('label');
+      labels.forEach(label => {
+        label.style.fontSize = `${baseSize * 0.875}px`;
+        label.style.color = config.text_color || defaultConfig.text_color;
+      });
+      
+      const inputs = document.querySelectorAll('input');
+      inputs.forEach(input => {
+        input.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+        input.style.fontSize = `${baseSize}px`;
+      });
+      
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+      generateBtn.style.color = config.surface_color || defaultConfig.surface_color;
+      
+      const saveCampaignBtn = document.getElementById('save-campaign-btn');
+      saveCampaignBtn.style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+      saveCampaignBtn.style.color = config.surface_color || defaultConfig.surface_color;
+      
+      const templateBtns = document.querySelectorAll('.template-preview + p + button');
+      templateBtns.forEach(btn => {
+        btn.style.backgroundColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+        btn.style.color = config.surface_color || defaultConfig.surface_color;
+      });
+      
+      const cards = document.querySelectorAll('.campaign-card');
+      cards.forEach(card => {
+        card.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+        card.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+        
+        const viewBtn = card.querySelector('button:first-of-type');
+        const deleteBtn = card.querySelector('.delete-btn');
+        
+        if (viewBtn) {
+          viewBtn.style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+          viewBtn.style.color = config.surface_color || defaultConfig.surface_color;
+        }
+        
+        if (deleteBtn) {
+          deleteBtn.style.backgroundColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+          deleteBtn.style.color = config.surface_color || defaultConfig.surface_color;
+        }
+      });
+      
+      const templatePreviews = document.querySelectorAll('.template-preview');
+      templatePreviews.forEach(preview => {
+        preview.style.backgroundColor = config.background_color || defaultConfig.background_color;
+        preview.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      });
+    }
+
+    // Initialize SDKs
+    (async () => {
+      if (window.dataSdk) {
+        const initResult = await window.dataSdk.init(dataHandler);
+        if (!initResult.isOk) {
+          console.error("Failed to initialize data SDK");
+        }
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => {
+                  config.background_color = value;
+                  window.elementSdk.setConfig({ background_color: value });
+                }
+              },
+              {
+                get: () => config.surface_color || defaultConfig.surface_color,
+                set: (value) => {
+                  config.surface_color = value;
+                  window.elementSdk.setConfig({ surface_color: value });
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  config.text_color = value;
+                  window.elementSdk.setConfig({ text_color: value });
+                }
+              },
+              {
+                get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                set: (value) => {
+                  config.primary_action_color = value;
+                  window.elementSdk.setConfig({ primary_action_color: value });
+                }
+              },
+              {
+                get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                set: (value) => {
+                  config.secondary_action_color = value;
+                  window.elementSdk.setConfig({ secondary_action_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (value) => {
+                config.font_family = value;
+                window.elementSdk.setConfig({ font_family: value });
+              }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (value) => {
+                config.font_size = value;
+                window.elementSdk.setConfig({ font_size: value });
+              }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["app_title", config.app_title || defaultConfig.app_title],
+            ["tagline", config.tagline || defaultConfig.tagline]
+          ])
+        });
+      }
+    })();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99ab88a492b473b0',t:'MTc2MjUwNDkwOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
